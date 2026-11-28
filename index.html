@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DAILY PRO</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101714;color:#f1f5f3;font-family:Arial,sans-serif;padding:20px}
+h1{color:#a6e3c4}
+.card{background:#1b2822;padding:18px;border-radius:16px;margin:15px 0;border:1px solid #30473b}
+button{background:#85d5aa;color:#102219;border:0;padding:12px;border-radius:10px;font-weight:bold;margin:4px;cursor:pointer}
+input{background:#101714;color:white;border:1px solid #52665b;padding:12px;border-radius:10px;width:100%;margin:6px 0}
+nav{display:flex;flex-wrap:wrap;gap:5px}
+nav button{flex:1}
+.task{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #30473b;padding:10px 0;gap:8px}
+.task span{flex:1}
+.done{text-decoration:line-through;opacity:.55}
+.small{font-size:14px;color:#b7c9bf}
+.hidden{display:none}
+.progress{height:10px;background:#34463b;border-radius:20px;overflow:hidden}
+.bar{height:100%;background:#85d5aa;width:0%}
+</style>
+</head>
+<body>
+<h1>DAILY PRO</h1>
+<p>Your day. Your progress. Your future.</p>
+
+<nav>
+<button onclick="show('home')">Home</button>
+<button onclick="show('routine')">Routine</button>
+<button onclick="show('english')">English</button>
+<button onclick="show('german')">Deutsch</button>
+<button onclick="show('progress')">Progress</button>
+</nav>
+
+<section id="home" class="card">
+<h2>Welcome!</h2>
+<p>Welcome to your personal learning space.</p>
+<p id="summary">Your progress will appear here.</p>
+<button onclick="show('routine')">Start my day</button>
+</section>
+
+<section id="routine" class="card hidden">
+<h2>Daily Routine</h2>
+<input id="taskName" placeholder="Enter a task">
+<input id="taskTime" type="time">
+<button onclick="addTask()">Add task</button>
+<div id="taskList"></div>
+</section>
+
+<section id="english" class="card hidden">
+<h2>English Academy</h2>
+<p class="small">Demo lesson · A1</p>
+<p>Choose the correct answer:</p>
+<p><b>I ___ a student.</b></p>
+<button onclick="answer('english',true)">am</button>
+<button onclick="answer('english',false)">is</button>
+<button onclick="answer('english',false)">are</button>
+<p id="englishResult"></p>
+</section>
+
+<section id="german" class="card hidden">
+<h2>Deutsch Akademie</h2>
+<p class="small">Demo lesson · A1</p>
+<p><b>Ich ___ müde.</b></p>
+<button onclick="answer('german',true)">bin</button>
+<button onclick="answer('german',false)">ist</button>
+<button onclick="answer('german',false)">sind</button>
+<p id="germanResult"></p>
+</section>
+
+<section id="progress" class="card hidden">
+<h2>My Progress</h2>
+<p id="progressText"></p>
+<div class="progress"><div class="bar" id="progressBar"></div></div>
+<p id="lessonProgress"></p>
+</section>
+
+<script>
+let tasks=JSON.parse(localStorage.getItem('dp_tasks')||'[]');
+let scores=JSON.parse(localStorage.getItem('dp_scores')||'{"english":0,"german":0}');
+
+function save(){
+ localStorage.setItem('dp_tasks',JSON.stringify(tasks));
+ localStorage.setItem('dp_scores',JSON.stringify(scores));
+ render();
+}
+function show(id){
+ document.querySelectorAll('section').forEach(s=>s.classList.add('hidden'));
+ document.getElementById(id).classList.remove('hidden');
+ render();
+}
+function addTask(){
+ let name=document.getElementById('taskName').value.trim();
+ let time=document.getElementById('taskTime').value;
+ if(!name){alert('Enter a task first!');return}
+ tasks.push({name,time,done:false});
+ document.getElementById('taskName').value='';
+ document.getElementById('taskTime').value='';
+ save();
+}
+function toggleTask(i){
+ tasks[i].done=!tasks[i].done;
+ save();
+}
+function deleteTask(i){
+ tasks.splice(i,1);
+ save();
+}
+function answer(lang,correct){
+ let out=document.getElementById(lang+'Result');
+ if(correct){
+  scores[lang]++;
+  out.textContent='Correct! Well done.';
+ }else{
+  out.textContent='Not quite. Try again!';
+ }
+ save();
+}
+function render(){
+ let list=document.getElementById('taskList');
+ list.innerHTML='';
+ tasks.forEach((t,i)=>{
+  let div=document.createElement('div');
+  div.className='task';
+  div.innerHTML='<span class="'+(t.done?'done':'')+'">'+
+   (t.time?t.time+' · ':'')+escapeHtml(t.name)+'</span>'+
+   '<button onclick="toggleTask('+i+')">'+(t.done?'Undo':'Done')+'</button>'+
+   '<button onclick="deleteTask('+i+')">Delete</button>';
+  list.appendChild(div);
+ });
+ let total=tasks.length;
+ let done=tasks.filter(t=>t.done).length;
+ let pct=total?Math.round(done/total*100):0;
+ document.getElementById('summary').textContent=done+' of '+total+' tasks completed.';
+ document.getElementById('progressText').textContent=done+' / '+total+' tasks · '+pct+'%';
+ document.getElementById('progressBar').style.width=pct+'%';
+ document.getElementById('lessonProgress').textContent=
+ 'English correct answers: '+scores.english+' · German correct answers: '+scores.german;
+}
+function escapeHtml(str){
+ return str.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+render();
+</script>
+</body>
+</html>
